@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { chromium, devices, webkit } from "playwright";
+import { localServer } from "../../scripts/local-server.mjs";
+
+const chromiumOptions = existsSync("/usr/bin/chromium") ? {executablePath:"/usr/bin/chromium",args:["--no-sandbox"]} : {};
+const configured = (process.env.JARVIS_TEST_BROWSERS ?? "chromium").split(",");
+
+async function started(t,engine,device) {
+  const server=await localServer();
+  t.after(server.close);
+  const browser=await (engine==="webkit"?webkit.launch():chromium.launch(chromiumOptions));
+  t.after(()=>browser.close());
+  const context=await browser.newContext(device?devices[device]:{viewport:{width:1365,height:1000}});
+  t.after(()=>context.close());
+  const page=await context.newPage();
+  const errors=[];
+  page.on("pageerror",error=>errors.push(String(error)));
+  await page.goto(server.address+"/business");
+  await page.getByText("Local verification",{exact:true}).waitFor();
+  return {page,context,server,errors};
+}
+
+for (const engine of configured) {
+  test(engine+" iPhone viewport: work, resource readings, commands, memory and evidence",async t=>{
+    const {page,errors} = await started(t,engine,"iPhone 14");
+    const nav=page.getByRole("navigation",{name:"Executive workspace"});
+    await page.getByRole("heading",{name:"Command centre"}).waitFor();
+    assert.equal(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+    const navBoxes = await nav.getByRole("button").evaluateAll(buttons=>buttons.map(button=>({w:button.offsetWidth,h:button.offsetHeight})));
+    assert.ok(navBoxes.every(box=>box.w>=44&&box.h>=44));
+    const path = process.env.JARVIS_UI_EVIDENCE_DIR;
+    if (path) {mkdirSync(path,{recursive:true});await page.screenshot({path:join(path,engine+"-iphone.png")});}
+
+    await nav.getByRole("button",{name:"Work",exact:true}).click();
+    await page.getByRole("button",{name:"Run health review"}).click();
+    await page.locator("#tasks").getByText("Operational health review",{exact:true}).waitFor();
+    await page.locator("#tasks").getByText(/Ledger verified/).waitFor();
+    await page.getByRole("button",{name:"Prepare brief"}).click();
+    await page.getByRole("heading",{name:"Reports & drafts"}).waitFor();
+    await page.locator("#artifacts summary").first().waitFor();
+
+    await nav.getByRole("button",{name:"Knowledge",exact:true}).click();
+    await page.getByLabel("Key",{exact:true}).fill("booking workflow");
+    await page.getByLabel("Note",{exact:true}).fill("Owner review of booking priority.");
+    await page.getByRole("button",{name:"Save memory"}).click();
+    await page.getByText("booking workflow",{exact:true}).waitFor();
+    await page.getByLabel("Search evidence").fill("booking");
+    await page.getByRole("button",{name:"Search",exact:true}).click();
+    await page.getByText("booking workflow",{exact:true}).click();
+    await page.getByText("Owner review of booking priority.",{exact:false}).waitFor();
+
+    await nav.getByRole("button",{name:"Intelligence",exact:true}).click();
+    await page.getByRole("button",{name:"What can JARVIS do?"}).click();
+    await page.getByText(/The command centre records internal health reviews/).waitFor();
+    await page.getByRole("button",{name:"Save summary"}).waitFor();
+
+    await nav.getByRole("button",{name:"Systems",exact:true}).click();
+    await page.getByText("Provider free allowance",{exact:true}).waitFor();
+    await page.getByText(/10,000 daily across the account/).waitFor();
+    await page.getByText("Deterministic answers",{exact:true}).waitFor();
+    if (path) await page.screenshot({path:join(path,engine+"-iphone-systems.png")});
+    page.once("dialog",dialog=>dialog.accept());
+    await page.getByRole("button",{name:"Stop JARVIS"}).click();
+    await page.getByText("Emergency stop is active.",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Resume",exact:true}).click();
+    await page.getByText("Automation may resume under the configured limits.",{exact:true}).waitFor();
+    assert.deepEqual(errors,[]);
+  });
+}
+
+test("Chromium desktop command centre and PWA keep authenticated business data out of the offline cache",async t=>{
+  const {page,context,server,errors} = await started(t,"chromium");
+  const path=process.env.JARVIS_UI_EVIDENCE_DIR;
+  if (path) {mkdirSync(path,{recursive:true});await page.screenshot({path:join(path,"desktop.png")});}
+  await page.evaluate(async()=>await navigator.serviceWorker.ready.then(()=>true));
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  const urls=await page.evaluate(async()=>{
+    const store=await caches.open("jarvis-offline-v2");
+    return (await store.keys()).map(request=>new URL(request.url).pathname).sort();
+  });
+  assert.deepEqual(urls,["/offline.html","/style.css"]);
+  await context.setOffline(true);
+  await page.goto(server.address+"/business");
+  await page.getByRole("heading",{name:"You're offline"}).waitFor();
+  assert.equal(await page.getByText("Operational activity",{exact:true}).count(),0);
+  assert.deepEqual(errors,[]);
+});

@@ -1,0 +1,22 @@
+{
+  "name": "jarvis-omega",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-isolation=none test/*.test.mjs",
+    "test:browser": "node --test --test-isolation=none test/browser/browser.mjs",
+    "test:worker": "node --test --test-isolation=none test/worker/worker.mjs",
+    "bench": "node scripts/benchmark.mjs",
+    "dev": "node scripts/local-server.mjs"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261208.1",
+    "playwright": "1.66.0",
+    "tiktoken": "1.0.22"
+  }
+}

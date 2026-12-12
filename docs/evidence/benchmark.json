@@ -1,0 +1,176 @@
+{
+  "method": {
+    "statusSamples": 1200,
+    "corpus": "Synthetic owner prompts, Git fixtures and provider replies",
+    "syntheticDelayMs": 20,
+    "tokeniser": "o200k_base ordinary text for serialized prompts and fixture replies; excludes provider framing and hidden reasoning",
+    "baselineExportSha256": "36b002a0a7fc33daee2476140f6191652523d49f211249cdc87c61f062c9490c"
+  },
+  "v2": {
+    "status": {
+      "samples": 1200,
+      "p50": 0.034,
+      "p95": 0.111,
+      "p99": 0.235
+    },
+    "legacyBusiness": {
+      "samples": 1200,
+      "p50": 0.07,
+      "p95": 0.141,
+      "p99": 0.259
+    },
+    "overview": {
+      "samples": 1200,
+      "p50": 0.104,
+      "p95": 0.31,
+      "p99": 0.433
+    },
+    "evidenceSearch": {
+      "samples": 1200,
+      "p50": 0.078,
+      "p95": 0.169,
+      "p99": 0.24
+    },
+    "repeated": {
+      "latencyMs": {
+        "samples": 36,
+        "p50": 0.46,
+        "p95": 21.683,
+        "p99": 25.803
+      },
+      "wallMs": 103.572,
+      "responseKinds": {
+        "deterministic": 12,
+        "advisory": 4,
+        "cached": 20
+      },
+      "providerCalls": 4,
+      "model20b": 4,
+      "model120b": 0,
+      "promptBytes": 7171,
+      "promptTokens": 1569,
+      "outputTokens": 76,
+      "estimatedTokenNeurons": 30.6
+    },
+    "cold": {
+      "latencyMs": {
+        "samples": 6,
+        "p50": 20.872,
+        "p95": 22.619,
+        "p99": 22.619
+      },
+      "wallMs": 127.686,
+      "responseKinds": {
+        "advisory": 6
+      },
+      "providerCalls": 6,
+      "model20b": 6,
+      "model120b": 0,
+      "promptBytes": 2965,
+      "promptTokens": 641,
+      "outputTokens": 114,
+      "estimatedTokenNeurons": 14.764
+    },
+    "highRisk": {
+      "latencyMs": {
+        "samples": 2,
+        "p50": 41.724,
+        "p95": 62.481,
+        "p99": 62.481
+      },
+      "wallMs": 104.204,
+      "responseKinds": {
+        "advisory": 2
+      },
+      "providerCalls": 5,
+      "model20b": 0,
+      "model120b": 5,
+      "promptBytes": 7126,
+      "promptTokens": 1337,
+      "outputTokens": 95,
+      "estimatedTokenNeurons": 49.018
+    }
+  },
+  "baseline": {
+    "status": {
+      "samples": 1200,
+      "p50": 0.019,
+      "p95": 0.055,
+      "p99": 0.116
+    },
+    "legacyBusiness": {
+      "samples": 1200,
+      "p50": 0.065,
+      "p95": 0.105,
+      "p99": 0.193
+    },
+    "repeated": {
+      "latencyMs": {
+        "samples": 36,
+        "p50": 20.429,
+        "p95": 21.165,
+        "p99": 22.065
+      },
+      "wallMs": 616.903,
+      "responseKinds": {
+        "charged": 30,
+        "deterministic": 6
+      },
+      "providerCalls": 30,
+      "model20b": 0,
+      "model120b": 30,
+      "promptBytes": 57546,
+      "promptTokens": 13158,
+      "outputTokens": 570,
+      "estimatedTokenNeurons": 457.525
+    },
+    "cold": {
+      "latencyMs": {
+        "samples": 6,
+        "p50": 20.436,
+        "p95": 20.643,
+        "p99": 20.643
+      },
+      "wallMs": 122.969,
+      "responseKinds": {
+        "charged": 6
+      },
+      "providerCalls": 6,
+      "model20b": 6,
+      "model120b": 0,
+      "promptBytes": 5293,
+      "promptTokens": 1139,
+      "outputTokens": 114,
+      "estimatedTokenNeurons": 23.818
+    },
+    "highRisk": {
+      "latencyMs": {
+        "samples": 2,
+        "p50": 20.5,
+        "p95": 20.518,
+        "p99": 20.518
+      },
+      "wallMs": 41.018,
+      "responseKinds": {
+        "charged": 2
+      },
+      "providerCalls": 2,
+      "model20b": 0,
+      "model120b": 2,
+      "promptBytes": 3534,
+      "promptTokens": 804,
+      "outputTokens": 38,
+      "estimatedTokenNeurons": 28.173
+    }
+  },
+  "assetTransfer": {
+    "v2": {
+      "coreBytes": 52652,
+      "gzipBytes": 15700
+    },
+    "baseline": {
+      "coreBytes": 13338,
+      "gzipBytes": 5615
+    }
+  }
+}

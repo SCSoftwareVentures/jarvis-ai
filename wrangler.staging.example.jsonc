@@ -1,0 +1,25 @@
+{
+  "name": "jarvis-omega-v2-staging",
+  "main": "dist/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": [] },
+  "d1_databases": [
+    {
+      "binding": "LEDGER",
+      "database_name": "replace-with-approved-staging-ledger",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+      "migrations_table": "jarvis_v2_migrations"
+    }
+  ],
+  "ai": { "binding": "AI" },
+  "vars": {
+    "JARVIS_ORIGIN": "https://jarvis-staging.example.invalid",
+    "JARVIS_AUTOMATION": "disabled",
+    "JARVIS_READS": "disabled",
+    "JARVIS_AI_POLICY": "disabled",
+    "JARVIS_DRAFT_INFERENCE": "disabled"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "branch": "chatgpt/rc8-development",
+  "treeEntries": 464,
+  "checkpoints": 14,
+  "pinnedBlobReads": 103,
+  "counts": [
+    {
+      "kind": "documentation",
+      "files": 17,
+      "excluded": 0
+    },
+    {
+      "kind": "migration",
+      "files": 40,
+      "excluded": 0
+    },
+    {
+      "kind": "release",
+      "files": 6,
+      "excluded": 0
+    },
+    {
+      "kind": "source",
+      "files": 21,
+      "excluded": 3
+    },
+    {
+      "kind": "test",
+      "files": 19,
+      "excluded": 9
+    },
+    {
+      "kind": "workflow",
+      "files": 5,
+      "excluded": 0
+    }
+  ],
+  "matches": 6,
+  "repeatedHead": "Branch head unchanged. Existing content reused. Workflow metadata checked separately.",
+  "ci": "unverified",
+  "boundary": "Authenticated local Git checkout, simulated HTTP response envelope. No repository text exported."
+}

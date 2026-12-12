@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101410">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+  <title>JARVIS OMEGA ∞</title>
+</head>
+<body>
+  <a class="skip" href="#main">Skip navigation</a>
+  <div class="shell">
+    <header class="mast">
+      <a class="brand" href="/" aria-label="JARVIS OMEGA home">
+        <span class="mark" aria-hidden="true">∞</span>
+        <span><strong>JARVIS</strong><small>OMEGA</small></span>
+      </a>
+      <span class="workspace" id="workspace-name">BarbersRewards SaaS</span>
+      <span class="pill" id="connection" aria-live="polite">Connecting</span>
+    </header>
+    <nav class="nav" aria-label="Executive workspace">
+      <button type="button" data-page="overview" aria-current="page"><span aria-hidden="true">◫</span>Overview</button>
+      <button type="button" data-page="chat"><span aria-hidden="true">✦</span>Intelligence</button>
+      <button type="button" data-page="work"><span aria-hidden="true">▤</span>Work</button>
+      <button type="button" data-page="knowledge"><span aria-hidden="true">⌕</span>Knowledge</button>
+      <button type="button" data-page="systems"><span aria-hidden="true" class="systems-icon"></span>Systems</button>
+    </nav>
+    <main id="main" tabindex="-1">
+      <div id="notice" role="status" hidden></div>
+      <section id="overview" class="page" aria-labelledby="overview-title">
+        <div class="intro">
+          <div>
+            <p class="eyebrow">BarbersRewards SaaS</p>
+            <h1 id="overview-title">Command centre</h1>
+            <p class="subtitle" id="overview-subtitle">Checking the executive ledger…</p>
+          </div>
+          <button class="button primary" type="button" data-page="chat">Ask JARVIS</button>
+        </div>
+        <div class="metrics" id="metrics" aria-label="Business performance"></div>
+        <div class="dashboard">
+          <div class="column">
+            <article class="panel accent"><div class="panel-heading"><h2>Current priorities</h2><button class="link" data-page="work">Open work</button></div><div id="priorities" class="stack"></div></article>
+            <article class="panel"><div class="panel-heading"><h2>Operational activity</h2><button class="link" data-page="work">View receipts</button></div><div id="activity"></div></article>
+            <article class="panel"><h2>Standing objectives</h2><ul class="objectives" id="objectives"></ul></article>
+          </div>
+          <div class="column">
+            <article class="panel"><div class="panel-heading"><h2>Daily report</h2><button class="link" data-page="work">See work</button></div><div id="report"></div></article>
+            <article class="panel"><div class="panel-heading"><h2>Resources</h2><button class="link" data-page="systems">Systems</button></div><div id="resources"></div></article>
+            <article class="panel"><div class="panel-heading"><h2>Connection health</h2><button class="link" data-page="systems">Details</button></div><div id="connections"></div></article>
+          </div>
+        </div>
+      </section>
+      <section id="chat" class="page" aria-labelledby="chat-title" hidden>
+        <div class="intro">
+          <div><p class="eyebrow">Executive adviser</p><h1 id="chat-title">Intelligence</h1>
+            <p class="subtitle">Ask about the business, its evidence or what to prioritise.</p></div>
+        </div>
+        <div class="panel chat-panel">
+          <div class="panel-heading chat-settings">
+            <label for="mode">Reasoning mode</label>
+            <select id="mode">
+              <option value="Auto">Auto</option><option value="Chat">Executive</option><option value="Quick">Quick</option><option value="Council">Council review</option>
+            </select>
+            <button class="link" type="button" id="new-chat">New chat</button>
+          </div>
+          <p class="hint" id="chat-policy">Checking inference availability…</p>
+          <div id="messages" class="messages" role="log" aria-live="polite" aria-label="Conversation">
+            <div class="message-empty">
+              <span class="mark large" aria-hidden="true">∞</span>
+              <h2>What should we work on?</h2>
+              <div class="actions">
+                <button type="button" class="button" data-question="What can JARVIS do?">What can JARVIS do?</button>
+                <button type="button" class="button" data-question="What is the current CI status?">Check CI status</button>
+                <button type="button" class="button" data-question="What is BarbersRewards SaaS pricing?">Check SaaS pricing</button>
+              </div>
+            </div>
+          </div>
+          <form id="chat-form" class="compose">
+            <label class="sr-only" for="question">Message for JARVIS</label>
+            <textarea id="question" required maxlength="1000" rows="2" placeholder="Message JARVIS…" enterkeyhint="send"></textarea>
+            <div class="compose-actions"><button type="button" class="button" id="dictate" hidden>Dictate</button><button type="submit" class="button primary" id="send">Send</button></div>
+          </form>
+        </div>
+      </section>
+      <section id="work" class="page" aria-labelledby="work-title" hidden>
+        <div class="intro"><div><p class="eyebrow">Execution ledger</p><h1 id="work-title">Work</h1>
+          <p class="subtitle">Queued work, internal deliverables and owner reviews.</p></div>
+          <button class="button primary" data-run="health">Run health review</button>
+        </div>
+        <div class="dashboard">
+          <div class="column">
+            <article class="panel"><h2>Work queue</h2><div id="tasks"></div></article>
+            <article class="panel"><div class="panel-heading"><h2>Reports &amp; drafts</h2><button class="link" data-run="draft">Prepare brief</button></div><div id="artifacts"></div></article>
+            <article class="panel"><div class="panel-heading"><h2>Competitor observations</h2><button class="link" data-run="market">Check sources</button></div><div id="market"></div></article>
+          </div>
+          <div class="column">
+            <article class="panel"><h2>Owner approvals</h2><div id="approvals"></div>
+              <details><summary>Request owner review</summary>
+                <form id="approval-form" class="form">
+                  <label>Action<select name="kind" required><option value="outreach">Outreach</option><option value="publish">Publishing</option><option value="advertising">Advertising</option><option value="payment">Payment</option><option value="subscription">Subscription</option><option value="official_ci">Official CI</option><option value="deployment">Deployment</option><option value="integration_scope">Integration scope</option></select></label>
+                  <label>What requires approval?<textarea name="summary" maxlength="1000" rows="3" required></textarea></label>
+                  <button class="button" type="submit">Record request</button>
+                </form>
+              </details>
+            </article>
+            <article class="panel"><h2>Previous workspace</h2><div id="legacy"></div></article>
+          </div>
+        </div>
+      </section>
+      <section id="knowledge" class="page" aria-labelledby="knowledge-title" hidden>
+        <div class="intro"><div><p class="eyebrow">Evidence library</p><h1 id="knowledge-title">Knowledge</h1>
+          <p class="subtitle">Authenticated source and owner memory.</p></div>
+          <button class="button primary" data-run="repository">Sync repository</button>
+        </div>
+        <div class="dashboard">
+          <div class="column">
+            <article class="panel"><h2>Repository evidence</h2><div id="repo"></div>
+              <form id="search-form" class="search"><label class="sr-only" for="search-query">Search evidence</label>
+                <input id="search-query" type="search" maxlength="200" placeholder="Search evidence and memory" enterkeyhint="search">
+                <button type="submit" class="button">Search</button></form>
+              <div id="repo-results"></div>
+            </article>
+            <article class="panel"><h2>Owner memory</h2><div id="memory-list"></div></article>
+          </div>
+          <div class="column">
+            <article class="panel"><div class="panel-heading"><h2 id="memory-title">Save a memory</h2><button class="link" id="new-memory" hidden>Cancel edit</button></div>
+              <form id="memory-form" class="form">
+                <label>Category<select name="kind">
+                  <option value="fact">Business fact</option><option value="preference">Preference</option><option value="objective">Objective</option><option value="decision">Decision</option>
+                  <option value="conversation">Conversation note</option><option value="work">Work</option><option value="strategy">Strategy</option><option value="relationship">Relationship</option>
+                  <option value="research">Research</option><option value="feedback">Feedback</option><option value="product">Product</option><option value="incident">Incident</option><option value="performance">Performance</option>
+                </select></label>
+                <label>Key<input name="key" maxlength="80" placeholder="e.g. onboarding milestone" required></label>
+                <label>Note<textarea name="content" maxlength="2000" rows="5" required></textarea></label>
+                <button type="submit" class="button primary">Save memory</button>
+              </form>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="systems" class="page" aria-labelledby="systems-title" hidden>
+        <div class="intro"><div><p class="eyebrow">Owner control</p><h1 id="systems-title">Systems</h1><p class="subtitle">Limits, integration health and recovery.</p></div></div>
+        <div class="dashboard">
+          <div class="column">
+            <article class="panel"><h2>Integrations</h2><div id="integration-list"></div></article>
+            <article class="panel"><h2>Commercial measurements</h2><div id="commercial"></div></article>
+            <article class="panel"><h2>Consumption by model and specialist</h2><div id="model-usage"></div></article>
+            <article class="panel"><h2>Consumption by work</h2><div id="task-usage"></div></article>
+          </div>
+          <div class="column">
+            <article class="panel"><div class="panel-heading"><h2>Inference budget</h2><button class="link" id="meter-refresh" type="button">Refresh</button></div><div id="system-resources"></div><div id="metering"></div></article>
+            <article class="panel"><h2>Inference avoided</h2><div id="savings"></div></article>
+            <article class="panel emergency">
+              <h2>Emergency control</h2><p>Stop new autonomous work and inference. In-flight requests may finish and settle.</p>
+              <div class="actions"><button class="button danger" type="button" id="stop">Stop JARVIS</button><button class="button" type="button" id="resume">Resume</button></div>
+              <div id="recovery"></div>
+            </article>
+            <article class="panel"><h2>Control audit</h2><div id="audit"></div></article>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
