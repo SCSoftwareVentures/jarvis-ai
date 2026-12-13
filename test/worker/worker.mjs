@@ -34,7 +34,10 @@ export default {
     const owner=request.headers.get("x-local-test-owner")==="synthetic";
     const fixtureAI={run(model){return {model,usage:{prompt_tokens:110,completion_tokens:25,total_tokens:135,neurons:4},
       choices:[{finish_reason:"stop",message:{role:"assistant",content:"Synthetic contract response."}}]};}};
-    return app.fetch(request,{...env,AI:fixtureAI,JARVIS_SHARED_AI_POLICY:"required-v1",SHARED_AI_BROKER:{fetch:async()=>new Response(null,{status:204})}},{
+    return app.fetch(request,{...env,AI:fixtureAI,JARVIS_SHARED_AI_POLICY:"required-v1",SHARED_AI_BROKER:{fetch:async request=>{
+      if(request.redirect!=="manual"||request.method!=="POST"||request.url!=="https://shared-neurons.invalid/reserve/jarvis"||!await request.text())return new Response(null,{status:400});
+      return new Response(null,{status:204});
+    }}},{
       access:owner?{aud:env.JARVIS_ACCESS_AUDIENCE,getIdentity:async()=>({email:env.JARVIS_OWNER_EMAIL})}:undefined,
       waitUntil:ctx.waitUntil.bind(ctx)
     });
@@ -73,8 +76,12 @@ export default {
   assert.ok([a.status,b.status].includes(200),JSON.stringify([a.status,b.status]));
   const receipts=await db.prepare("SELECT COUNT(*) AS n FROM v2_receipt WHERE state='complete'").first();
   assert.equal(receipts.n,1);
-  const result=await post("/api/chat",newChat("Draft a short private note"));
-  assert.equal(result.status,200,await result.clone().text());
+  const body=newChat("Draft a short private note");
+  const result=await post("/api/chat",body);
+  const admission=await db.prepare("SELECT state,charged,reason FROM v2_inference WHERE request_id=?").bind(body.id).first();
+  assert.equal(result.status,200,JSON.stringify({response:await result.clone().text(),admission}));
+  assert.equal(admission.state,"COMPLETE");
+  assert.equal(admission.reason,"completed");
   assert.equal((await result.json()).kind,"advisory");
   const resources=await(await get("/api/resources")).json();
   assert.equal(resources.groups[0].measured,4);
