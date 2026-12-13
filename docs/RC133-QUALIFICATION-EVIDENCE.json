@@ -1,0 +1,100 @@
+{
+  "version": "RC13.3",
+  "baseline": "7257a6af36e45acf83ba10cf5b5add6590de2cd2",
+  "candidate": "3adc705f1c2311ea7b688df28a22d0074c48b13b",
+  "activation": "83b972e7a31e6363f92264c2f4ef8c5772f95a67",
+  "runId": 49062617553,
+  "jobId": 150917531125,
+  "conclusion": "failure",
+  "steps": [
+    {
+      "name": "Set up job",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "conclusion": "success"
+    },
+    {
+      "name": "Record runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Install locked dependencies",
+      "conclusion": "success"
+    },
+    {
+      "name": "Full regression suite",
+      "conclusion": "success"
+    },
+    {
+      "name": "Offline migration rehearsal",
+      "conclusion": "success"
+    },
+    {
+      "name": "Build",
+      "conclusion": "success"
+    },
+    {
+      "name": "Native workerd integration",
+      "conclusion": "failure"
+    },
+    {
+      "name": "Install browser test dependencies",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chromium and WebKit acceptance",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "conclusion": "success"
+    },
+    {
+      "name": "Complete job",
+      "conclusion": "success"
+    }
+  ],
+  "observedTestCounts": [
+    "ℹ tests 62",
+    "ℹ pass 62",
+    "ℹ fail 0",
+    "ℹ cancelled 0",
+    "ℹ skipped 0",
+    "ℹ tests 1",
+    "ℹ pass 0",
+    "ℹ fail 1",
+    "ℹ cancelled 0",
+    "ℹ skipped 0",
+    "ℹ tests 5",
+    "ℹ pass 5",
+    "ℹ fail 0",
+    "ℹ cancelled 0",
+    "ℹ skipped 0"
+  ],
+  "failure": {
+    "file": "test/worker/worker.mjs",
+    "line": 77,
+    "actual": 502,
+    "expected": 200,
+    "code": "response_rejected",
+    "rootCauseStatus": "Compatibility mismatch is a working hypothesis. RC13.2 manual redirect correction must be confirmed in native workerd; prior log lacked underlying ledger reason."
+  },
+  "qualification": "Baseline regression and browser evidence only. Corrected source has not been natively qualified.",
+  "plan": "Re-run native workerd first after build, then full regression, migration and browser acceptance. Prior JARVIS full run was short; all existing gates retained.",
+  "limits": {
+    "jobs": 1,
+    "timeoutMinutes": 15,
+    "automaticRetries": 0,
+    "liveInference": 0
+  }
+}
