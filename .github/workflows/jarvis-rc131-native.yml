@@ -1,0 +1,58 @@
+name: JARVIS RC13.1 native qualification
+on:
+  push:
+    branches:
+      - qualification/jarvis-rc13.1-native
+    paths:
+      - .github/workflows/jarvis-rc131-native.yml
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      npm_config_fetch_retries: "0"
+      CLOUDFLARE_API_TOKEN: ""
+      CLOUDFLARE_ACCOUNT_ID: ""
+      OPENAI_API_KEY: ""
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 7257a6af36e45acf83ba10cf5b5add6590de2cd2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Record runtime
+        run: |
+          test "$(git rev-parse HEAD)" = 7257a6af36e45acf83ba10cf5b5add6590de2cd2
+          git rev-parse HEAD
+          node --version
+          npm --version
+      - name: Install locked dependencies
+        id: install
+        run: npm ci --no-audit --no-fund
+      - name: Full regression suite
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+      - name: Offline migration rehearsal
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node scripts/qualify-ledger.mjs
+      - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
+      - name: Native workerd integration
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:worker
+      - name: Install browser test dependencies
+        id: browsers
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: ./node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: Chromium and WebKit acceptance
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        env:
+          JARVIS_TEST_BROWSERS: chromium,webkit
+        run: npm run test:browser
