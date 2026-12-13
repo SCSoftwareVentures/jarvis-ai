@@ -15,7 +15,8 @@ export function policy(env) {
   const other = integer(env.JARVIS_AI_OTHER_DAILY_RESERVE,4000,0,providerDailyAllowance);
   const reserve = integer(env.JARVIS_AI_CRITICAL_RESERVE,600,0,3000);
   const configured = [allocation,monthly,other,reserve].every(Number.isSafeInteger);
-  const attested = env.JARVIS_AI_POLICY==="provider-hard-cap-verified" && typeof env.AI?.run==="function";
+  const attested = env.JARVIS_AI_POLICY==="provider-hard-cap-verified" && typeof env.AI?.run==="function"
+    && env.JARVIS_SHARED_AI_POLICY==="required-v1" && typeof env.SHARED_AI_LEDGER?.prepare==="function";
   const daily = configured && attested ? Math.min(allocation,Math.max(0,providerDailyAllowance-other)) : 0;
   return {
     providerDailyAllowance, daily, monthly:configured && attested ? monthly : 0,

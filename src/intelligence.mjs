@@ -4,6 +4,7 @@ import { searchKnowledge } from "./knowledge.mjs";
 import { directIntent } from "./direct-intent.mjs";
 import { responseProfile, mayEscalate, unsupportedCitations, groundingSummary } from "./response-policy.mjs";
 import { admitInference, dailyCeiling, inferenceLimit, metering, noteDecision, reservation } from "./governor.mjs";
+import { reserveSharedJarvis } from "./shared-ai-budget.mjs";
 
 const simple = "@cf/openai/gpt-oss-20b";
 const complex = "@cf/openai/gpt-oss-120b";
@@ -180,7 +181,21 @@ async function infer(env,id,chatId,specialist,plan,critical,workflowId) {
   let outcome = {state:"UNCERTAIN",charged:reservation,reason:"provider_outcome_uncertain",text:null,partial:false};
   try {
     if (!await isEnabled(db)) outcome = {state:"REJECTED",charged:0,reason:"stopped_before_dispatch",text:null,partial:false};
-    else outcome = assessInference(await withDeadline(env.AI.run(plan.model,plan.payload)),plan);
+    else {
+      // Shared account reservation is permanent, even on a stop or uncertain outcome.
+      // A missing or denied shared claim must never fall through to provider inference.
+      let sharedClaimed = false;
+      try {
+        await reserveSharedJarvis(env.SHARED_AI_LEDGER,id);
+        sharedClaimed = true;
+      } catch {
+        outcome = {state:"REJECTED",charged:0,reason:"shared_budget_unavailable_or_denied",text:null,partial:false};
+      }
+      if (sharedClaimed) {
+        if (!await isEnabled(db)) outcome = {state:"REJECTED",charged:0,reason:"stopped_before_dispatch",text:null,partial:false};
+        else outcome = assessInference(await withDeadline(env.AI.run(plan.model,plan.payload)),plan);
+      }
+    }
   } catch (error) {
     if (error instanceof Fault) outcome.reason=error.code;
   }
