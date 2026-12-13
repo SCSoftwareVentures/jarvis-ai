@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ownerReadAllowed, runOne, scheduledCycle } from "../src/workflows.mjs";
 import { createReaders } from "../src/integrations.mjs";
 import { syncRepository } from "../src/knowledge.mjs";
-import { first } from "../src/core.mjs";
+import { first, unix } from "../src/core.mjs";
 import { harness, fixtureContext } from "./fixtures/harness.mjs";
 import { mockGitHub } from "./fixtures/github.mjs";
 
@@ -28,6 +28,12 @@ test("owner-only remote read uses genuine workflow admission without enabling sc
   const response=await h.request("/api/sync",{});
   assert.equal(response.status,202,await response.clone().text());
   assert.equal((await response.json()).state,"queued");
+  const task=await first(h.db,"SELECT available,updated FROM v2_task WHERE kind='repository'");
+  assert.equal(task.available,task.updated);
+  const overview=await (await h.request("/api/overview")).json();
+  assert.equal(overview.repository.pendingFiles,Object.keys(github.files).length);
+  assert.equal(overview.repository.acquiredFiles,0);
+  assert.equal((await h.request("/api/sync",{})).status,200);
   assert.equal((await first(h.db,"SELECT COUNT(*) AS n FROM requests")).n,0);
   assert.equal((await first(h.db,"SELECT COUNT(*) AS n FROM v2_task WHERE origin='scheduled'")).n,0);
   await h.request("/api/stop",{});
@@ -68,4 +74,37 @@ test("manual Cloudflare observation records deployment metadata only; no AI or s
   assert.equal(JSON.parse((await first(h.db,"SELECT value FROM v2_snapshot WHERE kind='cloudflare'")).value).versions[0].percentage,100);
   assert.equal((await first(h.db,"SELECT COUNT(*) AS n FROM requests")).n,0);
   assert.equal((await first(h.db,"SELECT COUNT(*) AS n FROM v2_task WHERE origin='scheduled'")).n,0);
+});
+
+test("public market research is an explicit owner-only capability; credentials are never sent",async t=>{
+  const env={JARVIS_AUTOMATION:"disabled",JARVIS_MANUAL_READS:"enabled",JARVIS_READS:"enabled",JARVIS_MANUAL_MARKET:"enabled",GITHUB_READ_TOKEN:"synthetic-fixture",CLOUDFLARE_READ_TOKEN:"synthetic-fixture"};
+  const seen=[];
+  const h=await harness({env,transport:async(url,options)=>{
+    assert.equal(options.method,"GET");
+    assert.equal(options.redirect,"manual");
+    assert.equal(new Headers(options.headers).has("authorization"),false);
+    seen.push(new URL(url).hostname);
+    return new Response("<p>Online booking and appointment reminders are included.</p><p>Subscription pricing starts at $29 per month.</p>",{headers:{"content-type":"text/html"}});
+  }});t.after(h.close);
+  assert.equal(ownerReadAllowed({...h.env,JARVIS_MANUAL_MARKET:"disabled"},"market"),false);
+  assert.equal(ownerReadAllowed(h.env,"market"),true);
+  assert.equal((await h.request("/api/run",{kind:"market"},{ctx:{}})).status,401);
+  const r=await h.request("/api/run",{kind:"market"});
+  assert.equal(r.status,200,await r.clone().text());
+  assert.equal((await r.json()).verified,true);
+  assert.deepEqual(seen.sort(),["biz.booksy.com","squareup.com","www.fresha.com","www.gettimely.com"].sort());
+  assert.equal((await first(h.db,"SELECT COUNT(*) AS n FROM v2_market")).n,4);
+  assert.equal((await first(h.db,"SELECT COUNT(*) AS n FROM requests")).n,0);
+  assert.equal((await first(h.db,"SELECT COUNT(*) AS n FROM v2_task WHERE origin='scheduled'")).n,0);
+  const same=await h.request("/api/run",{kind:"market"});
+  assert.equal(same.status,200);
+  assert.equal(seen.length,4);
+});
+
+test("owner repository rate-limit backoff remains enforced",async t=>{
+  const h=await harness({env:{JARVIS_AUTOMATION:"disabled",JARVIS_MANUAL_READS:"enabled",JARVIS_READS:"enabled",GITHUB_READ_TOKEN:"synthetic-fixture"},transport:async()=>new Response(null,{status:429,headers:{"Retry-After":"3600"}})});t.after(h.close);
+  assert.equal((await h.request("/api/sync",{})).status,202);
+  const task=await first(h.db,"SELECT available,updated FROM v2_task WHERE kind='repository'");
+  assert.ok(task.available>=task.updated+3600);
+  assert.ok(task.available>unix());
 });

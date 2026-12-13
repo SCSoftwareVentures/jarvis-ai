@@ -23,7 +23,7 @@ const maxSteps = 24;
 // Owner-initiated observation is a distinct capability from autonomous execution.
 export function ownerReadAllowed(env,kind) {
   return env.JARVIS_MANUAL_READS==="enabled" && env.JARVIS_READS==="enabled"
-    && (kind==="repository" || kind==="cloudflare")
+    && (kind==="repository" || kind==="cloudflare" || (kind==="market" && env.JARVIS_MANUAL_MARKET==="enabled"))
     && providerConfigured(env,jobs[kind].provider);
 }
 const legacyKinds = {launch:"product",positioning:"positioning",onboarding:"onboarding"};
@@ -219,7 +219,9 @@ async function settle(db, task, result, fault, now) {
   } else if (result.more) {
     state = task.steps+1<maxSteps ? "queued" : "blocked";
     reason = state==="queued" ? "checkpoint_recorded" : "checkpoint_limit";
-    available += 240;
+    // A successful owner-requested repository checkpoint needs no artificial cooldown.
+    // The next batch still requires an explicit owner command. Fault backoff is unchanged.
+    available += task.kind==="repository" && task.execution_origin==="owner" ? 0 : 240;
   }
 
   const statements = [];

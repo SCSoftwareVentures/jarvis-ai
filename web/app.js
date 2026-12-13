@@ -145,7 +145,7 @@ function canRunKind(data,kind) {
   if (!budget?.enabled) return false;
   if (budget.automation) return true;
   if (!budget.manualReads) return false;
-  const provider=kind==="repository"?"github":kind==="cloudflare"?"cloudflare":null;
+  const provider=kind==="repository"?"github":kind==="cloudflare"?"cloudflare":kind==="market"&&budget.manualMarket?"market":null;
   return Boolean(provider&&data.integrations?.some(item=>item.provider===provider&&item.configured&&item.enabled));
 }
 
@@ -159,7 +159,7 @@ function renderOverview(data) {
     : budget.enabled && budget.automation
       ? "Business evidence, work in progress and decisions that need your attention."
       : budget.enabled && budget.manualReads
-        ? "Owner-controlled repository and deployment checks are available. Autonomous work remains disabled."
+        ? "Owner-controlled read-only checks are available. Autonomous work remains disabled."
         : "Autonomous work is paused or disabled. The ledger remains available.";
   const billing = activeSample(data,"stripe")?.value;
   const analytics = activeSample(data,"analytics")?.value;
@@ -223,6 +223,12 @@ function renderRepo(repo) {
   else box.append(line("Indexed "+repo.files+" file"+(repo.files===1?"":"s"),repo.branch+" · "+repo.head.slice(0,12)
     +" · "+timestamp(repo.published),pill(repo.stale?"stale":"verified")),
     element("p",repo.excluded?repo.excluded+" files were excluded by content or size checks.":"Source assertions and test definitions are distinct evidence.","meta"));
+  if (repo?.pending_head) {
+    box.append(line("Synchronisation in progress",`${repo.acquiredFiles??0} / ${repo.pendingFiles??0} files reconciled`,pill("queued")),
+      element("p","Continue synchronisation to process the next bounded batch. The previous published index remains available.","meta"));
+  }
+  const sync=document.querySelector('[data-run="repository"]');
+  if (sync) sync.textContent=repo?.pending_head?"Continue synchronisation":"Sync repository";
   if (repo?.ci) {
     const ci = repo.ci;
     box.append(line("Commit CI",ci.head.slice(0,12)+" · "+label(ci.status)+(ci.conclusion?" / "+ci.conclusion:""),null));
@@ -537,7 +543,9 @@ document.addEventListener("click",event=>{
   }
   if (button.dataset.run) {
     const kind = button.dataset.run;
-    const text = result=>result.state==="complete" ? result.detail || "Work verified and recorded." : "Work queued. A receipt will appear after verification.";
+    const text = result=>result.state==="complete" ? result.detail || "Work verified and recorded."
+      : result.reason==="checkpoint_recorded" && kind==="repository" ? "Checkpoint saved. Select Continue synchronisation for the next batch."
+      : "Work queued or awaiting retry eligibility. Review its receipt in Work.";
     void mutate(button,kind==="repository"?"/api/sync":"/api/run",kind==="repository"?{}:{kind},text);
   }
   if (button.dataset.question) void send(button.dataset.question);

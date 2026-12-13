@@ -74,6 +74,8 @@ async function overview(env,now) {
       query(db,"SELECT kind,value,source,recorded FROM v2_snapshot"),
       query(db,`SELECT branch,head,published,observed_head,observed,branches,ci,pending_head,
         (SELECT COUNT(*) FROM v2_repo_current) AS files,
+        (SELECT COUNT(*) FROM v2_repo_pending) AS pendingFiles,
+        (SELECT COUNT(*) FROM v2_repo_pending p JOIN v2_repo_document d ON p.path=d.path AND p.blob=d.blob AND p.kind=d.kind) AS acquiredFiles,
         (SELECT COUNT(*) FROM v2_repo_current c JOIN v2_repo_document d ON c.path=d.path AND c.blob=d.blob
           WHERE d.skipped=1) AS excluded FROM v2_repo_state WHERE id=1`),
       query(db,`SELECT state,COUNT(*) AS count FROM v2_task GROUP BY state`),
