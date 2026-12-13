@@ -4,13 +4,15 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, devices, webkit } from "playwright";
 import { localServer } from "../../scripts/local-server.mjs";
+import { aiEnv, llmResponse } from "../fixtures/harness.mjs";
 
 const chromiumOptions = existsSync("/usr/bin/chromium") ? {executablePath:"/usr/bin/chromium",args:["--no-sandbox"]} : {};
 const configured = (process.env.JARVIS_TEST_BROWSERS ?? "chromium").split(",");
 
-async function started(t,engine,device) {
+async function started(t,engine,device,configureFixture=()=>{}) {
   const server=await localServer();
   t.after(server.close);
+  configureFixture(server.fixture);
   const browser=await (engine==="webkit"?webkit.launch():chromium.launch(chromiumOptions));
   t.after(()=>browser.close());
   const context=await browser.newContext(device?devices[device]:{viewport:{width:1365,height:1000}});
@@ -97,14 +99,39 @@ test("Chromium desktop command centre and PWA keep authenticated business data o
 
 for(const engine of configured) {
   test(engine+" advisory Markdown renders safely in the iPhone viewport",async t=>{
-    const {page,errors}=await started(t,engine,"iPhone 14");
     const answer="# Marketing strategy\n\n**Audience:** local shops\n\n- First step\n- Second step\n\n| Channel | Offer |\n| --- | --- |\n| Social | **Proposed** |\n\n<image src=x onerror=alert(1)> [bad](javascript:alert(1))";
-    await page.route("**/api/chat",route=>route.fulfill({json:{kind:"advisory",answer,partial:false,stages:[],evidence:[],grounding:{status:"proposal_only",unsupportedCitations:["E9"]}}}));
+    const modelText=answer+"\n\nUnverified example [E9].";
+    let calls=0;
+    const {page,errors,server}=await started(t,engine,"iPhone 14",fixture=>{
+      Object.assign(fixture.env,aiEnv,{AI:{run(model){
+        calls++;
+        return llmResponse(model,modelText,{prompt_tokens:140,completion_tokens:160,total_tokens:300,neurons:8});
+      }}});
+    });
     await page.getByRole("navigation",{name:"Executive workspace"}).getByRole("button",{name:"Intelligence",exact:true}).click();
     await page.locator("#question").fill("Create a marketing strategy");
-    await page.locator("#send").click();
+    const [response]=await Promise.all([
+      page.waitForResponse(r=>new URL(r.url()).pathname==="/api/chat"&&r.request().method()==="POST",{timeout:15000}),
+      page.locator("#send").click(),
+    ]);
+    const result=await response.json();
+    assert.equal(response.status(),200,JSON.stringify(result));
+    assert.equal(result.kind,"advisory");
+    assert.equal(result.partial,false);
+    assert.equal(result.grounding.status,"proposal_only");
+    assert.deepEqual(result.grounding.unsupportedCitations,["E9"]);
+    assert.equal(result.stages.length,1);
+    assert.equal(calls,1);
+    const ledger=server.fixture.db.database.prepare("SELECT state,charged FROM requests").all();
+    assert.equal(ledger.length,1);
+    assert.equal(ledger[0].state,"COMPLETE");
+    assert.ok(ledger[0].charged>0&&ledger[0].charged<=300);
     const advisory=page.locator(".advisory-body").last();
-    await advisory.getByRole("heading",{name:"Marketing strategy"}).waitFor();
+    try {
+      await advisory.getByRole("heading",{name:"Marketing strategy"}).waitFor({timeout:10000});
+    } catch(error) {
+      throw new Error("Advisory rendering failed after HTTP 200. Browser errors: "+JSON.stringify(errors)+"; rendered text: "+JSON.stringify(await advisory.textContent().catch(()=>null)),{cause:error});
+    }
     assert.equal(await advisory.locator("strong").first().textContent(),"Audience:");
     assert.equal(await advisory.locator("li").count(),2);
     assert.equal(await advisory.locator("table td").count(),2);
