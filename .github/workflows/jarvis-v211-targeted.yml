@@ -1,0 +1,35 @@
+name: JARVIS V2.11 targeted qualification
+on:
+  push:
+    branches:
+      - qualification/jarvis-omega-v2.11
+    paths:
+      - .github/workflows/jarvis-v211-targeted.yml
+permissions:
+  contents: read
+jobs:
+  targeted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Record exact runtime and revision
+        run: |
+          git rev-parse HEAD
+          node --version
+          npm --version
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Intent and accounting regression qualification
+        run: node --disable-warning=ExperimentalWarning --test --test-isolation=none test/direct-intent.test.mjs test/intelligence.test.mjs test/production-ledger.test.mjs test/security.test.mjs
+      - name: Build exact application
+        run: npm run build
+      - name: Native workerd acceptance
+        run: npm run test:worker
