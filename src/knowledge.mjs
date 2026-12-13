@@ -139,12 +139,18 @@ export async function syncRepository(env, readers, ttl = unix()) {
     const [ci, branches] = await Promise.all([ciRead, branchesRead]);
     await execute(query(db,"UPDATE v2_repo_state SET ci=?, branches=COALESCE(?,branches) WHERE id=1",
       JSON.stringify(ci), branches ? JSON.stringify(branches) : null));
-    if (state.head === head && state.branch === branch) {
-      return { source:githubWeb+"/commit/"+head, summary:"Branch head unchanged. Existing content reused. Workflow metadata checked separately." };
-    }
     const commit = await readers.githubCommit(head);
     if (commit?.sha !== head || !gitSha.test(commit.tree?.sha ?? "")) throw new Fault("commit_unverified");
     const candidates = planTree(await readers.githubTree(commit.tree.sha), commit.tree.sha);
+    // A manually curated index can have the same head but incomplete coverage.
+    // Compare the exact admitted manifest before reusing an unchanged commit.
+    if (state.head === head && state.branch === branch) {
+      const current=await rows(query(db,"SELECT path,blob FROM v2_repo_current ORDER BY path"));
+      const existing=new Map(current.map(item=>[item.path,item.blob]));
+      if (current.length===candidates.length && candidates.every(item=>existing.get(item.path)===item.blob)) {
+        return {source:githubWeb+"/commit/"+head,summary:"Branch head and bounded source manifest unchanged. Existing content reused. Workflow metadata checked separately."};
+      }
+    }
     const input = JSON.stringify(candidates);
     await batch(db,[
       query(db,"DELETE FROM v2_repo_pending"),

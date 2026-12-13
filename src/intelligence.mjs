@@ -205,7 +205,8 @@ export async function status(db,env) {
   if (!entry) throw new Fault("ledger_missing");
   return {...entry,enabled:entry.enabled===1,pending:!!entry.pending, ceiling:dailyCeiling,
     remaining:Math.max(0,dailyCeiling-entry.charged), allocation:inferenceLimit(env),
-    inferenceEnabled:inferenceLimit(env)>0, automation:env.JARVIS_AUTOMATION==="enabled"};
+    inferenceEnabled:inferenceLimit(env)>0, automation:env.JARVIS_AUTOMATION==="enabled",
+    manualReads:env.JARVIS_MANUAL_READS==="enabled"&&env.JARVIS_READS==="enabled"};
 }
 
 function validChat(body) {

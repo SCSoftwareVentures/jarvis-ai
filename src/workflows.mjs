@@ -19,6 +19,13 @@ const priority = job => job.impact*10 + job.urgency*4 - job.effort*3 - Number(!!
 const remoteKinds = Object.keys(jobs).filter(kind=>jobs[kind].remote);
 const remoteList = remoteKinds.map(kind=>"'"+kind+"'").join(",");
 const maxSteps = 24;
+
+// Owner-initiated observation is a distinct capability from autonomous execution.
+export function ownerReadAllowed(env,kind) {
+  return env.JARVIS_MANUAL_READS==="enabled" && env.JARVIS_READS==="enabled"
+    && typeof kind==="string" && Object.hasOwn(jobs,kind)
+    && jobs[kind].remote===true && providerConfigured(env,jobs[kind].provider);
+}
 const legacyKinds = {launch:"product",positioning:"positioning",onboarding:"onboarding"};
 const legacyDueSql = `SELECT q.day,q.kind,q.title FROM business_queue q
   WHERE q.day<=date('now') AND q.kind IN('launch','positioning','onboarding')
@@ -108,12 +115,12 @@ export async function recoverWorkflow(db, now = unix()) {
   ]);
 }
 
-async function claim(db, now, origin, kind, remote) {
+async function claim(db, now, origin, kind, remote, ownerOnly = false) {
   const filter = kind ? "AND t.kind=?" : remote ? "AND t.kind IN ("+remoteList+")" : "AND t.kind NOT IN ("+remoteList+")";
   return first(db,`UPDATE v2_task SET state='running',attempt=attempt+1,lease=?,lease_until=?,updated=?,
     reason='admitted',detail=NULL,execution_origin=?
     WHERE id=(
-      SELECT t.id FROM v2_task t WHERE t.state='queued' AND t.available<=? ${filter}
+      SELECT t.id FROM v2_task t WHERE t.state='queued' AND t.available<=? ${filter} ${ownerOnly?"AND t.origin='owner'":""}
         AND (t.dependency IS NULL OR EXISTS(SELECT 1 FROM v2_task p WHERE p.id=t.dependency AND p.state='complete'))
       ORDER BY t.priority DESC,t.created,t.id LIMIT 1
     ) AND EXISTS(SELECT 1 FROM control WHERE id=1 AND enabled=1)
@@ -256,10 +263,11 @@ async function settle(db, task, result, fault, now) {
 }
 
 export async function runOne(env, readers, { kind, remote = false, origin = "scheduled", now = unix(), draftWithAi } = {}) {
-  if (env.JARVIS_AUTOMATION !== "enabled") throw new Fault("automation_not_enabled",409);
+  const manualOnly=env.JARVIS_AUTOMATION!=="enabled";
+  if (manualOnly && (origin!=="owner" || !ownerReadAllowed(env,kind))) throw new Fault("automation_not_enabled",409);
   if (kind && !Object.hasOwn(jobs,kind)) throw new Fault("operation_not_allowed",403);
   const db = env.LEDGER;
-  const task = await claim(db,now,origin,kind,remote);
+  const task = await claim(db,now,origin,kind,remote,manualOnly);
   if (!task) return null;
   const provider = jobs[task.kind]?.provider;
   let fault = null;

@@ -3,7 +3,7 @@ import { metering } from "./governor.mjs";
 import { createReaders, providerNames, repository } from "./integrations.mjs";
 import { acknowledgeUncertain, answerChat, resume, scheduledDraftInference, specialistNames, status, stop } from "./intelligence.mjs";
 import { removeMemory, saveMemory, searchKnowledge } from "./knowledge.mjs";
-import { decideApproval, enqueueOwner, integrationView, recordOutcome, recoverWorkflow, requestApproval,
+import { decideApproval, enqueueOwner, integrationView, ownerReadAllowed, recordOutcome, recoverWorkflow, requestApproval,
   runOne, scheduledCycle, standingObjectives } from "./workflows.mjs";
 
 const securityHeaders = {
@@ -218,12 +218,12 @@ async function writeApi(path,input,env,ctx,transport) {
     case "/api/run": {
       if (path==="/api/sync") empty(input);
       else if (!exactObject(input,["kind"],["dependency"]) || typeof input.kind!=="string") throw new Fault("invalid_input",400);
-      if (env.JARVIS_AUTOMATION!=="enabled") throw new Fault("automation_not_enabled",409);
       const kind = path==="/api/sync"?"repository":input.kind;
+      if (env.JARVIS_AUTOMATION!=="enabled" && !ownerReadAllowed(env,kind)) throw new Fault("automation_not_enabled",409);
       await recoverWorkflow(db);
       const item = await enqueueOwner(db,kind,unix(),input.dependency??null);
       const result = item.state==="queued"
-        ? await runOne(env,createReaders(env,transport),{kind,origin:"owner",draftWithAi:scheduledDraftInference(env)}) ?? item
+        ? await runOne(env,createReaders(env,transport),{kind,origin:"owner",draftWithAi:env.JARVIS_AUTOMATION==="enabled"?scheduledDraftInference(env):null}) ?? item
         : item;
       return json({...result,verified:result.state==="complete",code:result.reason??result.state},
         result.state==="complete"?200:["queued","running"].includes(result.state)?202:409);

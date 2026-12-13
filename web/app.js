@@ -140,6 +140,15 @@ function activeSample(data,kind) {
 function money(cents) { return cents===null || cents===undefined ? null : formatDollars.format(cents/100); }
 function percent(value) { return value===null || value===undefined ? null : formatNumber.format(value*100)+"%"; }
 
+function canRunKind(data,kind) {
+  const budget=data?.budget;
+  if (!budget?.enabled) return false;
+  if (budget.automation) return true;
+  if (!budget.manualReads) return false;
+  const provider={repository:"github",market:"market",stripe:"stripe",analytics:"analytics",cloudflare:"cloudflare",gmail:"gmail",searchConsole:"searchConsole"}[kind];
+  return Boolean(provider&&data.integrations?.some(item=>item.provider===provider&&item.configured&&item.enabled));
+}
+
 function renderOverview(data) {
   const { budget,repository:repo } = data;
   const connected = byId("connection");
@@ -190,7 +199,7 @@ function renderOverview(data) {
     ? "Council uses separate specialist calls and an independent review when the allocation permits."
     : "Verified fact lookups are available. Model inference is disabled.";
   for (const button of document.querySelectorAll("[data-run]")) {
-    button.disabled = !budget.enabled || !budget.automation;
+    button.disabled = !canRunKind(data,button.dataset.run);
   }
   renderTasks(data);
   renderRepo(repo);
@@ -447,7 +456,7 @@ async function mutate(button,path,body,success) {
     return data;
   } catch(error) { notice(failure(error),"error"); return null; }
   finally {
-    button.disabled = button.dataset.run ? !state.view?.budget.enabled || !state.view?.budget.automation
+    button.disabled = button.dataset.run ? !canRunKind(state.view,button.dataset.run)
       : button.id==="stop" ? !state.view?.budget.enabled : button.id==="resume"
         ? Boolean(state.view?.budget.enabled||state.view?.budget.pending) : false;
   }
