@@ -68,7 +68,7 @@ export async function noteDecision(db,id,kind,original = null) {
 
 export async function metering(env,now = unix()) {
   const db = env.LEDGER;
-  const [usage, groups, cache, tasks] = await batch(db,[
+  const [usage, groups, cache, tasks, admission] = await batch(db,[
     query(db,`SELECT
       COALESCE(SUM(CASE WHEN day=date('now') THEN charged END),0) AS dailySettled,
       COALESCE(SUM(CASE WHEN day=date('now') AND state='RUNNING' THEN reserved END),0) AS inflight,
@@ -88,9 +88,16 @@ export async function metering(env,now = unix()) {
       GROUP BY kind UNION ALL SELECT 'inference',COALESCE(t.kind,'owner_advisory'),COUNT(*),SUM(i.charged)
       FROM v2_inference i LEFT JOIN v2_task t ON t.id=i.workflow_id
       WHERE i.created>=unixepoch('now','start of day') GROUP BY 2`),
+    query(db,`SELECT EXISTS(SELECT 1 FROM control WHERE id=1 AND enabled=1) AS enabled,
+      (SELECT COUNT(*) FROM requests WHERE state='RUNNING') AS pendingRunning,
+      (SELECT COUNT(*) FROM requests WHERE state='UNCERTAIN') AS pendingUncertain,
+      EXISTS(SELECT 1 FROM requests WHERE day>date('now')) AS futureDated,
+      (SELECT COUNT(*) FROM requests WHERE day=date('now')) AS dailyRequests,
+      unixepoch('now')>=unixepoch('now','start of day','+1 day')-45 AS rolloverLocked`),
   ]);
   const limits = policy(env);
   const stats = usage[0];
+  const gate = admission[0];
   const dailyCharged = stats.dailySettled+stats.inflight;
   const monthlyCharged = stats.monthlySettled+stats.monthlyInflight;
   const localRemaining = Math.max(0,limits.daily-dailyCharged);
@@ -98,7 +105,13 @@ export async function metering(env,now = unix()) {
   return { now,limits,...stats,dailyCharged,monthlyCharged,localRemaining,monthlyRemaining,
     providerAccountRemaining:null,estimatedMonthlySpendUsd:0,
     providerRemainingReason:"Account-wide usage from other workloads is unavailable to this Worker.",
-    warning:limits.daily===0||limits.monthly===0?"inference_disabled"
+    admission:gate,
+    warning:!gate.enabled||limits.daily===0||limits.monthly===0?"inference_disabled"
+      : gate.pendingUncertain?"usage_uncertain_locked"
+        : gate.pendingRunning?"inference_in_progress"
+          : gate.futureDated?"ledger_date_unconfirmed"
+            : gate.dailyRequests>=150?"daily_request_limit"
+              : gate.rolloverLocked?"utc_rollover_locked"
       : Math.min(localRemaining,monthlyRemaining)<reservation?"allocation_exhausted"
         : Math.min(localRemaining,monthlyRemaining)<limits.critical+reservation?"critical_capacity_only":null,
     groups,cache,tasks };

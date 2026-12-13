@@ -160,3 +160,25 @@ test("evidence-keyed cache avoids inference, holds when budget is exhausted and 
   const consumption=await (await h.request("/api/resources")).json();
   assert.equal(consumption.cache.find(row=>row.disposition==="cache").estimatedTokens,175);
 });
+
+test("metering exposes unresolved admissions across accounting periods and emergency stop",async t=>{
+  const h=await harness({env:aiEnv});t.after(h.close);
+  const oldDay=new Date(Date.now()-40*86400000).toISOString().slice(0,10);
+  const id=await seedRequest(h.db,{state:"UNCERTAIN",day:oldDay,age:40*86400,charged:300});
+  const read=async()=> (await h.request("/api/resources")).json();
+  let meter=await read();
+  assert.equal(meter.warning,"usage_uncertain_locked");
+  assert.equal(meter.admission.pendingUncertain,1);
+  assert.equal(meter.localRemaining,6000);
+  h.db.database.prepare("UPDATE requests SET state='RUNNING' WHERE id=?").run(id);
+  meter=await read();
+  assert.equal(meter.warning,"inference_in_progress");
+  assert.equal(meter.admission.pendingRunning,1);
+  h.db.database.prepare("UPDATE requests SET state='COMPLETE',day=date('now','+1 day') WHERE id=?").run(id);
+  assert.equal((await read()).warning,"ledger_date_unconfirmed");
+  h.db.database.exec("DELETE FROM requests");
+  for(let i=0;i<150;i++) await seedRequest(h.db);
+  assert.equal((await read()).warning,"daily_request_limit");
+  h.db.database.exec("UPDATE control SET enabled=0 WHERE id=1");
+  assert.equal((await read()).warning,"inference_disabled");
+});
