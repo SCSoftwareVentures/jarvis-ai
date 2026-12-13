@@ -34,6 +34,9 @@ export function llmResponse(model, text = "A reviewed recommendation with clear 
 
 export const aiEnv = {
   JARVIS_AI_POLICY:"provider-hard-cap-verified",
+  JARVIS_SHARED_AI_POLICY:"required-v1",
+  // Existing local-ledger tests isolate provider admission; this is not a real broker.
+  SHARED_AI_BROKER:{fetch:async()=>new Response(null,{status:204})},
   AI:{run:async(model)=>llmResponse(model)},
 };
 

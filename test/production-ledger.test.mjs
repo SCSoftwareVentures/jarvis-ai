@@ -46,7 +46,7 @@ test("production default charge does not double count running reservations",asyn
   const db=ledger.database;
   db.prepare("INSERT INTO requests(id,day,reserved,state,created) VALUES(?,date('now'),300,'COMPLETE',0)").run(id);
   db.prepare("INSERT INTO requests(id,day,reserved,state,created) VALUES(?,date('now'),300,'RUNNING',0)").run(id2);
-  const m=await metering({LEDGER:ledger,JARVIS_AI_POLICY:"provider-hard-cap-verified",AI:{run(){throw Error("not called");}}});
+  const m=await metering({LEDGER:ledger,JARVIS_AI_POLICY:"provider-hard-cap-verified",JARVIS_SHARED_AI_POLICY:"required-v1",SHARED_AI_BROKER:{fetch(){throw Error("not called");}},AI:{run(){throw Error("not called");}}});
   assert.equal(m.dailySettled,300);assert.equal(m.inflight,300);
   assert.equal(m.dailyCharged,600);assert.equal(m.monthlyCharged,600);
   assert.equal(m.localRemaining,5400);assert.equal(m.warning,"inference_in_progress");
