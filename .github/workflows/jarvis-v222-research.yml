@@ -1,0 +1,40 @@
+name: JARVIS V2.22 owner research and sync qualification
+on:
+  push:
+    branches:
+      - qualification/jarvis-omega-v2.22
+    paths:
+      - .github/workflows/jarvis-v222-research.yml
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Install locked dependencies
+        id: install
+        run: npm ci --no-audit --no-fund
+      - name: Owner research, knowledge and security regressions
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --disable-warning=ExperimentalWarning --test --test-isolation=none test/manual-reads.test.mjs test/knowledge.test.mjs test/integrations.test.mjs test/workflow.test.mjs test/security.test.mjs test/intelligence.test.mjs test/production-ledger.test.mjs
+      - name: Build and native Worker
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build && npm run test:worker
+      - name: Install browser dependencies
+        id: browser
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: ./node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: Mobile browser acceptance
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        env:
+          JARVIS_TEST_BROWSERS: chromium,webkit
+        run: npm run test:browser
