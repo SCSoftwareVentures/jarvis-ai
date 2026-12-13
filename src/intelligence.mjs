@@ -450,13 +450,15 @@ export async function acknowledgeUncertain(db,id,now = unix()) {
   if (typeof id!=="string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
     throw new Fault("request_id_invalid",400);
   }
-  const condition = `id=? AND state='UNCERTAIN' AND created<=?
+  const condition = `id=? AND state='UNCERTAIN' AND charged=reserved AND created<=?
     AND EXISTS(SELECT 1 FROM control WHERE id=1 AND enabled=0)`;
   const result = await batch(db,[
     query(db,`INSERT INTO v2_audit(action,reference,recorded)
       SELECT 'owner_reconciled_at_full_reservation',id,? FROM requests WHERE ${condition}`,now,id,now-1800),
-    query(db,`UPDATE requests SET charged=reserved,state='REJECTED' WHERE ${condition} RETURNING id,charged`,id,now-1800),
+    query(db,`UPDATE v2_inference SET state='REJECTED'
+      WHERE request_id IN (SELECT id FROM requests WHERE ${condition}) AND state='UNCERTAIN' AND charged=300`,id,now-1800),
+    query(db,`UPDATE requests SET state='REJECTED' WHERE ${condition} RETURNING id,charged`,id,now-1800),
   ]);
-  if (!result[1].length) throw new Fault("reconciliation_not_admitted",409);
-  return result[1][0];
+  if (!result[2].length) throw new Fault("reconciliation_not_admitted",409);
+  return result[2][0];
 }

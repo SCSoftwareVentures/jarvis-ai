@@ -70,10 +70,10 @@ export async function metering(env,now = unix()) {
   const db = env.LEDGER;
   const [usage, groups, cache, tasks, admission] = await batch(db,[
     query(db,`SELECT
-      COALESCE(SUM(CASE WHEN day=date('now') THEN charged END),0) AS dailySettled,
+      COALESCE(SUM(CASE WHEN day=date('now') AND state<>'RUNNING' THEN CASE WHEN state='UNCERTAIN' THEN reserved ELSE charged END END),0) AS dailySettled,
       COALESCE(SUM(CASE WHEN day=date('now') AND state='RUNNING' THEN reserved END),0) AS inflight,
       COALESCE(SUM(CASE WHEN state='UNCERTAIN' AND day=date('now') THEN reserved END),0) AS uncertain,
-      COALESCE(SUM(charged),0) AS monthlySettled,
+      COALESCE(SUM(CASE WHEN state<>'RUNNING' THEN CASE WHEN state='UNCERTAIN' THEN reserved ELSE charged END END),0) AS monthlySettled,
       COALESCE(SUM(CASE WHEN state='RUNNING' THEN reserved END),0) AS monthlyInflight
       FROM requests WHERE day>=date('now','start of month')`),
     query(db,`SELECT model,specialist,COUNT(*) AS calls,COALESCE(SUM(prompt_tokens),0) AS input,

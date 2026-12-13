@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const fixture = new URL("../test/fixtures/legacy.sql",import.meta.url);
+const productionFixture = new URL("../test/fixtures/production-schema.sql",import.meta.url);
 const migrationDir = new URL("../migrations/",import.meta.url);
 const quote = value => '"'+value.replaceAll('"','""')+'"';
 const schema = db => db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").all();
@@ -66,7 +67,7 @@ export function qualifyLedger(db,baseline,migrations) {
 export function runQualification(source) {
   const baseline=new DatabaseSync(":memory:");let db;let directory;
   try {
-    baseline.exec(readFileSync(fixture,"utf8"));
+    baseline.exec(readFileSync(source?productionFixture:fixture,"utf8"));
     if(source) {
       const path=resolve(source);
       if(!statSync(path).isFile()||["-wal","-shm","-journal"].some(suffix=>existsSync(path+suffix))) throw Error("requires_closed_standalone_snapshot");
