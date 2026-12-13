@@ -94,3 +94,25 @@ test("Chromium desktop command centre and PWA keep authenticated business data o
   assert.equal(await page.getByText("Operational activity",{exact:true}).count(),0);
   assert.deepEqual(errors,[]);
 });
+
+for(const engine of configured) {
+  test(engine+" advisory Markdown renders safely in the iPhone viewport",async t=>{
+    const {page,errors}=await started(t,engine,"iPhone 14");
+    const answer="# Marketing strategy\n\n**Audience:** local shops\n\n- First step\n- Second step\n\n| Channel | Offer |\n| --- | --- |\n| Social | **Proposed** |\n\n<image src=x onerror=alert(1)> [bad](javascript:alert(1))";
+    await page.route("**/api/chat",route=>route.fulfill({json:{kind:"advisory",answer,partial:false,stages:[],evidence:[],grounding:{status:"proposal_only",unsupportedCitations:["E9"]}}}));
+    await page.getByRole("navigation",{name:"Executive workspace"}).getByRole("button",{name:"Intelligence",exact:true}).click();
+    await page.locator("#question").fill("Create a marketing strategy");
+    await page.locator("#send").click();
+    const advisory=page.locator(".advisory-body").last();
+    await advisory.getByRole("heading",{name:"Marketing strategy"}).waitFor();
+    assert.equal(await advisory.locator("strong").first().textContent(),"Audience:");
+    assert.equal(await advisory.locator("li").count(),2);
+    assert.equal(await advisory.locator("table td").count(),2);
+    assert.equal(await advisory.locator("img,image,script,iframe,a").count(),0);
+    assert.match(await advisory.textContent(),/<image src=x onerror=alert\(1\)>/);
+    await page.getByText(/Proposed advice — no fresh source evidence/).waitFor();
+    await page.getByText(/Unverified source references: E9/).waitFor();
+    assert.equal(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+    assert.deepEqual(errors,[]);
+  });
+}

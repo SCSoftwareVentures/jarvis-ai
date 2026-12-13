@@ -5,6 +5,7 @@ const inputs = {
   "/offline.html":"text/html; charset=utf-8",
   "/style.css":"text/css; charset=utf-8",
   "/app.js":"application/javascript; charset=utf-8",
+  "/markdown.js":"application/javascript; charset=utf-8",
   "/sw.js":"application/javascript; charset=utf-8",
   "/manifest.webmanifest":"application/manifest+json; charset=utf-8",
   "/icon-180.png":"image/png",

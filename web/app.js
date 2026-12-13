@@ -1,3 +1,5 @@
+import { renderMarkdown } from "./markdown.js";
+
 const byId = id => document.getElementById(id);
 const pages = ["overview","chat","work","knowledge","systems"];
 const formatTime = new Intl.DateTimeFormat("en-AU",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"});
@@ -455,7 +457,7 @@ function renderMessage(role,text) {
   const display = byId("messages");
   display.querySelector(".message-empty")?.remove();
   const message = element("article",null,role==="You"?"message user":"message");
-  const body = element("p",text);
+  const body = role==="You"?element("p",text):element("div",text,"advisory-body");
   message.append(element("h3",role),body);
   display.append(message);
   while (display.childElementCount>60) display.firstElementChild.remove();
@@ -475,9 +477,15 @@ async function send(question) {
     const context = state.history.slice(-3);
     while (new TextEncoder().encode(JSON.stringify(context)).length>1800) context.shift();
     const result = await api("/api/chat",{id:crypto.randomUUID(),question,mode:byId("mode").value,context});
-    pending.body.textContent = result.answer;
-    if (result.partial) pending.message.append(element("p","Partial advisory. One or more stages could not finish.","meta"));
-    if (result.stages?.length) pending.message.append(element("p",result.stages.map(stage=>stage.role+" · "+label(stage.state).toLowerCase()).join(" / "),"meta"));
+    pending.body.replaceChildren(renderMarkdown(result.answer));
+    const grounding = result.grounding;
+    const groundingNote = grounding?.status==="proposal_only"
+      ? "Proposed advice — no fresh source evidence. Verify product claims, offers and metrics before use."
+      : grounding?.status==="source_assisted" ? "Source-assisted advice — check the supplied sources before treating claims as verified." : "";
+    if (groundingNote) pending.message.insertBefore(element("p",groundingNote,"meta grounding-note"),pending.body);
+    if (grounding?.unsupportedCitations?.length) pending.message.append(element("p","Unverified source references: "+grounding.unsupportedCitations.join(", ")+". Do not rely on these references.","meta grounding-note"));
+    if (result.partial) pending.message.append(element("p","Partial advisory — output was incomplete. Ask for one section or a shorter answer; do not treat this as finished work.","meta"));
+    if (result.stages?.length) pending.message.append(element("p",result.stages.map(stage=>stage.role+" · "+(stage.reason==="truncated"?"truncated":label(stage.state).toLowerCase())).join(" / "),"meta"));
     if (result.cached) pending.message.append(element("p",result.priorStages?"Reused verified-source advisory.":"Reopened the previous response.","meta"));
     const note = action("Save summary",()=>{
       location.hash="knowledge";
@@ -486,7 +494,7 @@ async function send(question) {
       const fields = byId("memory-form").elements;
       fields.kind.value="conversation";
       fields.key.value=("conversation "+new Date().toISOString().slice(0,19)).toLowerCase().replace(/[^a-z0-9 ._/-]/g,"-");
-      fields.content.value="Question: "+question.slice(0,240)+"\nFinding: "+snippet
+      fields.content.value="Question: "+question.slice(0,240)+"\nFinding: "+(groundingNote?groundingNote+"\n":"")+snippet
         +(result.evidence?.length?"\nSources: "+result.evidence.map(entry=>entry.url).filter(Boolean).slice(0,3).join(", ").slice(0,450):"");
     },"link");
     pending.message.append(note);

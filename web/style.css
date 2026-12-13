@@ -146,3 +146,20 @@ code { font-size: .85em; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+/* Bounded text-only advisory Markdown. Never render model-provided HTML or executable links. */
+.message { min-width: 0; overflow-wrap: anywhere; }
+.advisory-body { min-width: 0; max-width: 100%; line-height: 1.55; }
+.advisory-body p { margin: .55rem 0; }
+.advisory-body h4, .advisory-body h5, .advisory-body h6 { margin: .8rem 0 .3rem; font-size: 1rem; line-height: 1.35; }
+.advisory-body ul, .advisory-body ol { margin: .45rem 0; padding-inline-start: 1.25rem; }
+.advisory-body li { margin-block: .2rem; }
+.advisory-body code { font-family: ui-monospace, monospace; font-size: .88em; background: var(--surface-raised); border-radius: .25rem; padding: .08rem .2rem; }
+.advisory-body pre { max-width: 100%; overflow-x: auto; white-space: pre-wrap; background: var(--surface-raised); padding: .6rem; border-radius: .45rem; }
+.advisory-body pre code { padding: 0; background: none; overflow-wrap: anywhere; }
+.advisory-body hr { border: 0; border-top: 1px solid var(--line); margin: .7rem 0; }
+.advisory-table { max-width: 100%; overflow-x: auto; margin-block: .65rem; }
+.advisory-table table { width: 100%; border-collapse: collapse; text-align: start; font-size: .88rem; }
+.advisory-table th, .advisory-table td { padding: .4rem .5rem; border: 1px solid var(--line); min-width: 5rem; vertical-align: top; overflow-wrap: anywhere; }
+.advisory-table th { background: var(--surface-raised); text-align: start; }
+.grounding-note { margin: .4rem 0; }
