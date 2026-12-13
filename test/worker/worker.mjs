@@ -34,7 +34,7 @@ export default {
     const owner=request.headers.get("x-local-test-owner")==="synthetic";
     const fixtureAI={run(model){return {model,usage:{prompt_tokens:110,completion_tokens:25,total_tokens:135,neurons:4},
       choices:[{finish_reason:"stop",message:{role:"assistant",content:"Synthetic contract response."}}]};}};
-    return app.fetch(request,{...env,AI:fixtureAI},{
+    return app.fetch(request,{...env,AI:fixtureAI,JARVIS_SHARED_AI_POLICY:"required-v1",SHARED_AI_BROKER:{fetch:async()=>new Response(null,{status:204})}},{
       access:owner?{aud:env.JARVIS_ACCESS_AUDIENCE,getIdentity:async()=>({email:env.JARVIS_OWNER_EMAIL})}:undefined,
       waitUntil:ctx.waitUntil.bind(ctx)
     });
