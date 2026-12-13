@@ -1,6 +1,7 @@
 import { Fault, batch, byteLength, cleanText, digest, exactObject, execute, first, isEnabled,
   query, sensitive, unix, uuid } from "./core.mjs";
 import { searchKnowledge } from "./knowledge.mjs";
+import { directIntent } from "./direct-intent.mjs";
 import { admitInference, dailyCeiling, inferenceLimit, metering, noteDecision, reservation } from "./governor.mjs";
 
 const simple = "@cf/openai/gpt-oss-20b";
@@ -212,22 +213,21 @@ function validChat(body) {
 
 async function directAnswer(env,body) {
   if (body.mode!=="Auto") return null;
-  const q = body.question.trim().toLowerCase().replace(/[?.!]+$/,"").replace(/\s+/g," ");
-  if (["what can jarvis do","what can you do automatically"].includes(q)) {
+  const intent = directIntent(body.question);
+  if (intent==="capabilities") {
     const s = await status(env.LEDGER,env);
     return {answer: "The command centre records internal health reviews, business briefs and daily reports. Automation is "
       +(s.enabled && s.automation?"enabled.":"paused or disabled.")+" Integration status in Systems shows which connections have been verified.",
     evidence:[]};
   }
-  if (["how much ai capacity is left","how much inference capacity is left","can jarvis reason right now","what is the inference budget"].includes(q)) {
+  if (intent==="budget") {
     const meter=await metering(env);
     return {answer:"Local accounting allowance: "+meter.localRemaining+" daily and "+meter.monthlyRemaining
-      +" monthly neurons remaining. "+(meter.warning?"Admission status: "+meter.warning.replaceAll("_"," ")+". ":"No current admission warning. ")
+      +" monthly neurons remaining (UTC). Accounted usage: "+meter.dailyCharged+" daily and "+meter.monthlyCharged+" monthly neurons, including outstanding reservations. "+(meter.warning?"Admission status: "+meter.warning.replaceAll("_"," ")+". ":"No current admission warning. ")
       +"Account-wide provider consumption is unavailable. This is not a guarantee of provider admission.",evidence:[]};
   }
-  if (["what is rc7 ci status","did rc7 pass ci","did barbersrewards saas rc7 pass ci",
-    "what is the current ci status","what is the ci status"].includes(q)) {
-    const historical = q.includes("rc7");
+  if (intent==="ci_current" || intent==="ci_rc7") {
+    const historical = intent==="ci_rc7";
     const state = await first(env.LEDGER,"SELECT observed,ci,head FROM v2_repo_state WHERE id=1");
     const ci = state?.ci ? JSON.parse(state.ci) : null;
     if (historical) {
@@ -242,7 +242,7 @@ async function directAnswer(env,body) {
       +ci.head.slice(0,12)+". Observed "+new Date(state.observed*1000).toISOString()+". Deployment requires separate evidence.",
     evidence:ci.runId ? [{id:"E1",kind:"commit_ci",url:"https://github.com/SCSoftwareVentures/BarbersRewards-SaaS/actions/runs/"+ci.runId}] : []};
   }
-  if (["what is barbersrewards saas pricing","how much is barbersrewards saas","what is the barbersrewards saas price"].includes(q)) {
+  if (intent==="pricing") {
     const matches = await searchKnowledge(env.LEDGER,"pricing AUD price");
     const pricing = matches.repository.find(entry=>!entry.stale && entry.path==="docs/marketing/PRICING-AND-FAQ.md");
     const note = pricing?.summary.split("\n").find(line=>/A\$\s*\d|AUD\s*\d/.test(line));
