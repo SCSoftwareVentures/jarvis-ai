@@ -21,7 +21,8 @@ test("GitHub publishes an atomic commit-pinned index and reads only changed blob
   const initial = github.head;
   const unchanged = await syncRepository(h.env,reader,now+900);
   assert.match(unchanged.summary,/unchanged/);
-  assert.equal(github.calls.filter(path=>path.startsWith("/git/trees")).length,1);
+  assert.equal(github.calls.filter(path=>path.startsWith("/git/trees")).length,2);
+  assert.equal(github.calls.filter(path=>path.startsWith("/git/blobs")).length,6);
   github.update({...github.files,"docs/ARCHITECTURE.md":"# Booking architecture\nA different booking implementation."});
   assert.notEqual(github.head,initial);
   await syncRepository(h.env,reader,now+1200);

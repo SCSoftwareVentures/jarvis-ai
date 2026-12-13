@@ -23,8 +23,8 @@ const maxSteps = 24;
 // Owner-initiated observation is a distinct capability from autonomous execution.
 export function ownerReadAllowed(env,kind) {
   return env.JARVIS_MANUAL_READS==="enabled" && env.JARVIS_READS==="enabled"
-    && typeof kind==="string" && Object.hasOwn(jobs,kind)
-    && jobs[kind].remote===true && providerConfigured(env,jobs[kind].provider);
+    && (kind==="repository" || kind==="cloudflare")
+    && providerConfigured(env,jobs[kind].provider);
 }
 const legacyKinds = {launch:"product",positioning:"positioning",onboarding:"onboarding"};
 const legacyDueSql = `SELECT q.day,q.kind,q.title FROM business_queue q

@@ -145,7 +145,7 @@ function canRunKind(data,kind) {
   if (!budget?.enabled) return false;
   if (budget.automation) return true;
   if (!budget.manualReads) return false;
-  const provider={repository:"github",market:"market",stripe:"stripe",analytics:"analytics",cloudflare:"cloudflare",gmail:"gmail",searchConsole:"searchConsole"}[kind];
+  const provider=kind==="repository"?"github":kind==="cloudflare"?"cloudflare":null;
   return Boolean(provider&&data.integrations?.some(item=>item.provider===provider&&item.configured&&item.enabled));
 }
 
@@ -158,7 +158,9 @@ function renderOverview(data) {
     ? "Local verification workspace. Provider connections and live metrics are disabled."
     : budget.enabled && budget.automation
       ? "Business evidence, work in progress and decisions that need your attention."
-      : "Autonomous work is paused or disabled. The ledger remains available.";
+      : budget.enabled && budget.manualReads
+        ? "Owner-controlled repository and deployment checks are available. Autonomous work remains disabled."
+        : "Autonomous work is paused or disabled. The ledger remains available.";
   const billing = activeSample(data,"stripe")?.value;
   const analytics = activeSample(data,"analytics")?.value;
   byId("metrics").replaceChildren(...metrics([
