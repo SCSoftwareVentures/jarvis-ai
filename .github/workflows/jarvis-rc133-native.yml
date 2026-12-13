@@ -1,0 +1,59 @@
+# RC13.3 activated by explicit owner authorisation, 2026-12-13.
+name: JARVIS RC13.3 native qualification
+on:
+  push:
+    branches:
+      - qualification/jarvis-rc13.3-native
+    paths:
+      - .github/workflows/jarvis-rc133-native.yml
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CI: "true"
+      npm_config_fetch_retries: "0"
+      CLOUDFLARE_API_TOKEN: ""
+      CLOUDFLARE_ACCOUNT_ID: ""
+      OPENAI_API_KEY: ""
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 3adc705f1c2311ea7b688df28a22d0074c48b13b
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Record runtime
+        run: |
+          test "$(git rev-parse HEAD)" = 3adc705f1c2311ea7b688df28a22d0074c48b13b
+          git rev-parse HEAD
+          node --version
+          npm --version
+      - name: Install locked dependencies
+        id: install
+        run: npm ci --no-audit --no-fund
+      - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
+      - name: Native workerd integration
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:worker
+      - name: Full regression suite
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+      - name: Offline migration rehearsal
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node scripts/qualify-ledger.mjs
+      - name: Install browser test dependencies
+        id: browsers
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: ./node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: Chromium and WebKit acceptance
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        env:
+          JARVIS_TEST_BROWSERS: chromium,webkit
+        run: npm run test:browser
