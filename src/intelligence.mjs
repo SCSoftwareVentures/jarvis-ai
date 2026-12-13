@@ -207,7 +207,9 @@ export async function status(db,env) {
     remaining:Math.max(0,dailyCeiling-entry.charged), allocation:inferenceLimit(env),
     inferenceEnabled:inferenceLimit(env)>0, automation:env.JARVIS_AUTOMATION==="enabled",
     manualReads:env.JARVIS_MANUAL_READS==="enabled"&&env.JARVIS_READS==="enabled",
-    manualMarket:env.JARVIS_MANUAL_MARKET==="enabled"&&env.JARVIS_MANUAL_READS==="enabled"&&env.JARVIS_READS==="enabled"};
+    manualMarket:env.JARVIS_MANUAL_MARKET==="enabled"&&env.JARVIS_MANUAL_READS==="enabled"&&env.JARVIS_READS==="enabled",
+    manualFinance:env.JARVIS_MANUAL_FINANCE==="enabled"&&env.JARVIS_STRIPE_SCOPE==="barbersrewards-saas-only"&&typeof env.STRIPE_READ_TOKEN==="string"&&env.STRIPE_READ_TOKEN.startsWith("rk_live_")&&env.JARVIS_MANUAL_READS==="enabled"&&env.JARVIS_READS==="enabled",
+    manualAnalytics:env.JARVIS_MANUAL_ANALYTICS==="enabled"&&env.JARVIS_ANALYTICS_SCOPE==="barbersrewards-saas-only"&&env.JARVIS_MANUAL_READS==="enabled"&&env.JARVIS_READS==="enabled"};
 }
 
 function validChat(body) {
@@ -266,7 +268,7 @@ async function gatherEvidence(db,question) {
   const competition = /\b(competitors?|fresha|booksy|timely|square|market|marketplace|positioning)\b/i.test(question);
   const [{repository,memory},money,market] = await Promise.all([
     searchKnowledge(db,question,unix(),5),
-    finances ? batch(db,[query(db,"SELECT kind,value,source,recorded FROM v2_snapshot WHERE kind IN ('stripe','analytics') AND recorded>=unixepoch()-172800 ORDER BY recorded DESC")]).then(r=>r[0]) : [],
+    finances ? batch(db,[query(db,"SELECT s.kind,s.value,s.source,s.recorded FROM v2_snapshot s JOIN v2_integration i ON i.provider=s.kind WHERE s.kind IN ('stripe','analytics') AND i.status='verified' AND i.checked>=unixepoch()-172800 AND s.recorded>=unixepoch()-172800 ORDER BY s.recorded DESC")]).then(r=>r[0]) : [],
     competition ? batch(db,[query(db,`SELECT provider,url,day,notes,checked FROM v2_market m
       WHERE day=(SELECT MAX(day) FROM v2_market x WHERE x.provider=m.provider) AND checked>=unixepoch()-604800 ORDER BY provider`)]).then(r=>r[0]) : [],
   ]);
@@ -275,7 +277,7 @@ async function gatherEvidence(db,question) {
   if (finances) {
     for (const row of money) {
       const value = JSON.parse(row.value);
-      if (value.mode==="test") continue;
+      if (row.kind==="stripe" && (value.mode!=="live" || value.coverage!=="complete")) continue;
       matches.unshift({kind:"aggregate_measurement",url:row.source,stale:false,
         text:row.kind+" observed "+new Date(row.recorded*1000).toISOString()+" "+JSON.stringify(value).slice(0,680)});
     }

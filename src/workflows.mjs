@@ -23,7 +23,10 @@ const maxSteps = 24;
 // Owner-initiated observation is a distinct capability from autonomous execution.
 export function ownerReadAllowed(env,kind) {
   return env.JARVIS_MANUAL_READS==="enabled" && env.JARVIS_READS==="enabled"
-    && (kind==="repository" || kind==="cloudflare" || (kind==="market" && env.JARVIS_MANUAL_MARKET==="enabled"))
+    && (kind==="repository" || kind==="cloudflare"
+      || (kind==="market" && env.JARVIS_MANUAL_MARKET==="enabled")
+      || (kind==="stripe" && env.JARVIS_MANUAL_FINANCE==="enabled" && env.JARVIS_STRIPE_SCOPE==="barbersrewards-saas-only" && env.STRIPE_READ_TOKEN?.startsWith("rk_live_"))
+      || (kind==="analytics" && env.JARVIS_MANUAL_ANALYTICS==="enabled" && env.JARVIS_ANALYTICS_SCOPE==="barbersrewards-saas-only"))
     && providerConfigured(env,jobs[kind].provider);
 }
 const legacyKinds = {launch:"product",positioning:"positioning",onboarding:"onboarding"};

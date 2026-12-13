@@ -108,3 +108,19 @@ test("owner repository rate-limit backoff remains enforced",async t=>{
   assert.ok(task.available>=task.updated+3600);
   assert.ok(task.available>unix());
 });
+
+test("financial and analytics admission requires explicit capability and product scope; live restricted Stripe only",()=>{
+  const base={JARVIS_AUTOMATION:"disabled",JARVIS_MANUAL_READS:"enabled",JARVIS_READS:"enabled",JARVIS_MANUAL_FINANCE:"enabled",JARVIS_MANUAL_ANALYTICS:"enabled",STRIPE_READ_TOKEN:"rk_live_synthetic",BARBERSREWARDS_ANALYTICS_READ_TOKEN:"synthetic-fixture",BARBERSREWARDS_ANALYTICS_ORIGIN:"https://example.test"};
+  assert.equal(ownerReadAllowed(base,"stripe"),false);
+  assert.equal(ownerReadAllowed(base,"analytics"),false);
+  const env={...base,JARVIS_STRIPE_SCOPE:"barbersrewards-saas-only",JARVIS_ANALYTICS_SCOPE:"barbersrewards-saas-only"};
+  assert.equal(ownerReadAllowed(env,"stripe"),true);
+  assert.equal(ownerReadAllowed(env,"analytics"),true);
+  for(const key of ["rk_test_synthetic","sk_live_synthetic",undefined])assert.equal(ownerReadAllowed({...env,STRIPE_READ_TOKEN:key},"stripe"),false);
+  assert.equal(ownerReadAllowed({...env,JARVIS_MANUAL_FINANCE:"disabled"},"stripe"),false);
+  assert.equal(ownerReadAllowed({...env,JARVIS_MANUAL_ANALYTICS:"disabled"},"analytics"),false);
+  assert.equal(ownerReadAllowed({...env,BARBERSREWARDS_ANALYTICS_ORIGIN:undefined},"analytics"),false);
+  assert.equal(ownerReadAllowed({...env,JARVIS_READS:"disabled"},"stripe"),false);
+  assert.equal(ownerReadAllowed({...env,JARVIS_READS:"disabled"},"analytics"),false);
+  for(const kind of ["draft","payment","deploy","gmail","searchConsole"])assert.equal(ownerReadAllowed(env,kind),false);
+});

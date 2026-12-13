@@ -134,7 +134,7 @@ function budgetCard(entry) {
 }
 function activeSample(data,kind) {
   const sample = data.snapshots.find(item=>item.kind===kind);
-  return sample && !sample.stale && sample.value.mode!=="test"
+  return sample && !sample.stale && (kind!=="stripe" || (sample.value.mode==="live" && sample.value.coverage==="complete"))
     && data.integrations.find(item=>item.provider===kind)?.status==="verified" ? sample : null;
 }
 function money(cents) { return cents===null || cents===undefined ? null : formatDollars.format(cents/100); }
@@ -145,7 +145,7 @@ function canRunKind(data,kind) {
   if (!budget?.enabled) return false;
   if (budget.automation) return true;
   if (!budget.manualReads) return false;
-  const provider=kind==="repository"?"github":kind==="cloudflare"?"cloudflare":kind==="market"&&budget.manualMarket?"market":null;
+  const provider=kind==="repository"?"github":kind==="cloudflare"?"cloudflare":kind==="market"&&budget.manualMarket?"market":kind==="stripe"&&budget.manualFinance?"stripe":kind==="analytics"&&budget.manualAnalytics?"analytics":null;
   return Boolean(provider&&data.integrations?.some(item=>item.provider===provider&&item.configured&&item.enabled));
 }
 
@@ -187,7 +187,9 @@ function renderOverview(data) {
   populate("integration-list",statuses,"Connection evidence unavailable.");
   populate("connections",statuses.slice(0,4).map(node=>node.cloneNode(true)),"Connection evidence unavailable.");
   const commercial = metrics([
-    ["Annual recurring revenue",money(billing?.arrCents)], ["Trial customers",billing?.trials],
+    ["Annualised recurring revenue",money(billing?.arrCents)], ["Trial customers",billing?.trials],
+    ["New paying accounts (window)",analytics?.newPaid], ["Revenue (window)",money(analytics?.revenueCents)],
+    ["Acquisition expenditure (window)",money(analytics?.acquisitionCostCents)], ["Eligible trials (window)",analytics?.trialsEligible],
     ["Cohort churn",percent(analytics?.churn)], ["Revenue growth",percent(analytics?.growth)],
     ["Operating expenditure",money(analytics?.operatingCostCents)], ["Acquisition cost",money(analytics?.cacCents)],
     ["Estimated lifetime value",money(analytics?.estimatedLtvCents)], ["Contribution margin",percent(analytics?.contributionMargin)],
