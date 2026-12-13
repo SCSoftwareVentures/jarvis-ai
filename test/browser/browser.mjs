@@ -34,10 +34,16 @@ for (const engine of configured) {
     const path = process.env.JARVIS_UI_EVIDENCE_DIR;
     if (path) {mkdirSync(path,{recursive:true});await page.screenshot({path:join(path,engine+"-iphone.png")});}
 
+    const legacyRequests=[];
+    page.on("request",request=>{if (["/api/business","/api/autopilot"].includes(new URL(request.url()).pathname)) legacyRequests.push(request.url());});
     await nav.getByRole("button",{name:"Work",exact:true}).click();
     await page.getByRole("button",{name:"Run health review"}).click();
     await page.locator("#tasks").getByText("Operational health review",{exact:true}).waitFor();
     await page.locator("#tasks").getByText(/Ledger verified/).waitFor();
+    assert.equal(legacyRequests.length,0);
+    await page.getByRole("button",{name:"Load history",exact:true}).click();
+    await page.getByRole("button",{name:"Refresh history",exact:true}).waitFor();
+    assert.equal(legacyRequests.length,2);
     await page.getByRole("button",{name:"Prepare brief"}).click();
     await page.getByRole("heading",{name:"Reports & drafts"}).waitFor();
     await page.locator("#artifacts summary").first().waitFor();

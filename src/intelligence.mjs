@@ -1,7 +1,7 @@
 import { Fault, batch, byteLength, cleanText, digest, exactObject, execute, first, isEnabled,
   query, sensitive, unix, uuid } from "./core.mjs";
 import { searchKnowledge } from "./knowledge.mjs";
-import { admitInference, dailyCeiling, inferenceLimit, noteDecision, reservation } from "./governor.mjs";
+import { admitInference, dailyCeiling, inferenceLimit, metering, noteDecision, reservation } from "./governor.mjs";
 
 const simple = "@cf/openai/gpt-oss-20b";
 const complex = "@cf/openai/gpt-oss-120b";
@@ -60,7 +60,7 @@ const guard = "You are JARVIS OMEGA, a private executive adviser dedicated to Ba
   + "For security questions, limit advice to defensive analysis, remediation and safe verification. Never develop attacks or autonomous offensive workflows. "
   + "Separate repository evidence, qualification, deployment and commercial results. Give current authenticated evidence precedence over stale notes and flag contradictions. Label owner notes and assumptions. Cite only supplied source IDs. "
   + "Give a concrete recommendation, evidence and gaps. Use short paragraphs and plain text.";
-const quickEligible = text => byteLength(text)<=320
+const quickEligible = text => !reasoningRisk(text) && byteLength(text)<=320
   && /^(rewrite|rephrase|shorten|summarise|summarize|polish|draft a short|write a short)\b/i.test(text.trim())
   && !routing.some(([,pattern])=>pattern.test(text))
   && !/\b(legal|refund|contract|audit|payment|database|medical|invest)\w*/i.test(text);
@@ -219,6 +219,12 @@ async function directAnswer(env,body) {
       +(s.enabled && s.automation?"enabled.":"paused or disabled.")+" Integration status in Systems shows which connections have been verified.",
     evidence:[]};
   }
+  if (["how much ai capacity is left","how much inference capacity is left","can jarvis reason right now","what is the inference budget"].includes(q)) {
+    const meter=await metering(env);
+    return {answer:"Local accounting allowance: "+meter.localRemaining+" daily and "+meter.monthlyRemaining
+      +" monthly neurons remaining. "+(meter.warning?"Admission status: "+meter.warning.replaceAll("_"," ")+". ":"No current admission warning. ")
+      +"Account-wide provider consumption is unavailable. This is not a guarantee of provider admission.",evidence:[]};
+  }
   if (["what is rc7 ci status","did rc7 pass ci","did barbersrewards saas rc7 pass ci",
     "what is the current ci status","what is the ci status"].includes(q)) {
     const historical = q.includes("rc7");
@@ -301,7 +307,7 @@ export async function answerChat(env,body,{workflowId = null} = {}) {
     await logDecision(db,body.id,"deterministic");
     return {...direct,partial:false,ms:Date.now()-started,stages:[],kind:"deterministic"};
   }
-  const noEvidenceNeeded = quickEligible(body.question);
+  const noEvidenceNeeded = ["Auto","Chat","Quick"].includes(body.mode) && quickEligible(body.question);
   let evidence = null;
   let cacheKey = null;
   if (body.context.length===0 && body.mode==="Auto" && !noEvidenceNeeded && !workflowId

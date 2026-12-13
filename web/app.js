@@ -289,9 +289,14 @@ function renderWork(data) {
 }
 
 async function loadWork() {
-  const [current,history,legacy] = await Promise.allSettled([api("/api/work"),api("/api/autopilot"),api("/api/business")]);
-  if (current.status==="fulfilled") renderWork(current.value);
-  else notice(failure(current.reason),"error");
+  renderWork(await api("/api/work"));
+}
+async function loadLegacy() {
+  const button=byId("legacy-load");
+  if (button.disabled) return;
+  button.disabled=true;
+  try {
+  const [history,legacy] = await Promise.allSettled([api("/api/autopilot"),api("/api/business")]);
   const entries = [];
   if (legacy.status==="fulfilled") {
     for (const item of legacy.value.memory.slice(0,8)) entries.push(detail(label(item.kind)+" evidence",item.fact,[item.source]));
@@ -303,6 +308,9 @@ async function loadWork() {
   }
   populate("legacy",entries,history.status==="fulfilled" && legacy.status==="fulfilled"
     ? "No earlier workspace records were found." : "Previous workspace history could not be read.");
+    if (history.status!=="fulfilled" || legacy.status!=="fulfilled") notice("Some historical records could not be read.","error");
+    button.textContent="Refresh history";
+  } finally {button.disabled=false;}
 }
 function editMemory(item) {
   const form = byId("memory-form");
@@ -516,6 +524,7 @@ document.addEventListener("click",event=>{
   if (button.dataset.question) void send(button.dataset.question);
 });
 window.addEventListener("hashchange",()=>setPage(fromLocation()));
+byId("legacy-load").addEventListener("click",()=>void loadLegacy().catch(error=>notice(failure(error),"error")));
 byId("meter-refresh").addEventListener("click",()=>void loadPage("systems",true));
 window.setInterval(()=>{
   if (state.page==="systems" && !document.hidden) void api("/api/resources").then(renderMetering).catch(()=>{});

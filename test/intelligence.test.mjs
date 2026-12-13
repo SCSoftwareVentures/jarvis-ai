@@ -182,3 +182,21 @@ test("metering exposes unresolved admissions across accounting periods and emerg
   h.db.database.exec("UPDATE control SET enabled=0 WHERE id=1");
   assert.equal((await read()).warning,"inference_disabled");
 });
+
+test("operational budget answers never dispatch inference, including a stopped system",async t=>{
+  const h=await harness({env:{...aiEnv,AI:{run:()=>assert.fail("deterministic budget reached provider")}}});t.after(h.close);
+  const answer=await (await h.request("/api/chat",newChat("What is the inference budget?"))).json();
+  assert.equal(answer.kind,"deterministic");
+  assert.match(answer.answer,/6000 daily/);
+  assert.match(answer.answer,/Account-wide provider consumption is unavailable/);
+  await h.request("/api/stop",{});
+  const stopped=await (await h.request("/api/chat",newChat("Can JARVIS reason right now?"))).json();
+  assert.match(stopped.answer,/inference disabled/);
+});
+test("short high-risk questions retain the full specialist and evidence contract",()=>{
+  const plan=inputFor("Auto","Draft a short note about expenditure",[],[{id:"E1",kind:"owner_preference",text:"Owner review required"}],"Executive");
+  assert.equal(plan.model,large);
+  assert.match(plan.payload.messages[0].content,/Separate repository evidence/);
+  assert.deepEqual(plan.evidenceIds,["E1"]);
+  assert.deepEqual(planSpecialists("Auto","Draft a short note about expenditure"),["Executive","Independent review"]);
+});
